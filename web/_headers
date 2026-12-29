@@ -1,0 +1,34 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/c2render.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/c2render.wasm
+  Content-Type: application/wasm
+  Cache-Control: public, max-age=31536000, immutable
+
+/app.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/style.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/catalog.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/models/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/textures/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/motions/*
+  Cache-Control: public, max-age=31536000, immutable

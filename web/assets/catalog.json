@@ -1,0 +1,118 @@
+{
+  "models": [
+    {
+      "id": "ysg_dawnlight",
+      "name": "葉瞬光 · 暖霞拾光",
+      "subtitle": "絕區零 · 時裝版本",
+      "tag": "絕區零",
+      "pack": "assets/models/ysg_dawnlight.c2pack.gz?v=20261229v3",
+      "packBytes": 2849296,
+      "verts": 71313,
+      "tris": 70204,
+      "bones": 852
+    },
+    {
+      "id": "ysg_dawnlight_white",
+      "name": "葉瞬光 · 暖霞拾光（白髮）",
+      "subtitle": "絕區零 · 明心境形態",
+      "tag": "明心境",
+      "pack": "assets/models/ysg_dawnlight_white.c2pack.gz?v=20261229v3",
+      "packBytes": 2944654,
+      "verts": 74252,
+      "tris": 75298,
+      "bones": 962
+    },
+    {
+      "id": "remielle_black",
+      "name": "蕾米埃爾 · 羽語（黑翼）",
+      "subtitle": "絕區零 · 戴亞特盟約",
+      "tag": "絕區零",
+      "pack": "assets/models/remielle_black.c2pack.gz?v=20261229v3",
+      "packBytes": 2867648,
+      "verts": 68903,
+      "tris": 103358,
+      "bones": 1055
+    },
+    {
+      "id": "remielle_white",
+      "name": "蕾米埃爾 · 月夜密語",
+      "subtitle": "絕區零 · 白色禮服大翼",
+      "tag": "絕區零",
+      "pack": "assets/models/remielle_white.c2pack.gz?v=20261229v3",
+      "packBytes": 3324796,
+      "verts": 80302,
+      "tris": 107762,
+      "bones": 880
+    },
+    {
+      "id": "aha_base",
+      "name": "星神☆阿哈",
+      "subtitle": "崩壞：星穹鐵道 · 歡愉",
+      "tag": "崩鐵",
+      "pack": "assets/models/aha_base.c2pack.gz?v=20261229v3",
+      "packBytes": 2777663,
+      "verts": 61019,
+      "tris": 85907,
+      "bones": 622
+    },
+    {
+      "id": "aha_skin",
+      "name": "星神☆阿哈 · 群星樂透",
+      "subtitle": "崩壞：星穹鐵道 · 時裝",
+      "tag": "崩鐵",
+      "pack": "assets/models/aha_skin.c2pack.gz?v=20261229v3",
+      "packBytes": 2614620,
+      "verts": 60951,
+      "tris": 79878,
+      "bones": 618
+    },
+    {
+      "id": "anastasia",
+      "name": "冰神 · 安娜絲塔夏",
+      "subtitle": "原神 · 至冬冰之女皇",
+      "tag": "原神",
+      "pack": "assets/models/anastasia.c2pack.gz?v=20261229v3",
+      "packBytes": 3076929,
+      "verts": 74904,
+      "tris": 83493,
+      "bones": 772
+    },
+    {
+      "id": "anastasia_form2",
+      "name": "冰神 · 安娜絲塔夏（榮耀）",
+      "subtitle": "原神 · 冰之女皇形態二",
+      "tag": "原神",
+      "pack": "assets/models/anastasia_form2.c2pack.gz?v=20261229v3",
+      "packBytes": 2403301,
+      "verts": 58681,
+      "tris": 65028,
+      "bones": 685
+    }
+  ],
+  "motions": [
+    {
+      "id": "lonely_person_sad",
+      "name": "得吃舞",
+      "subtitle": "LONELY PERSON SAD · 骨骼與表情",
+      "type": "vmd",
+      "vmd": "assets/motions/lonely_person_sad.vmd.gz",
+      "fac": "assets/motions/lonely_person_sad_fac.vmd.gz",
+      "audio": "assets/motions/lonely_person_sad.mp3",
+      "duration": 30.13
+    },
+    {
+      "id": "idle",
+      "name": "自然待機",
+      "subtitle": "C11 實時呼吸、自然垂手與自動眨眼",
+      "type": "proc",
+      "preset": 0
+    },
+    {
+      "id": "showcase",
+      "name": "優雅展示",
+      "subtitle": "C11 優雅身姿與柔順物理微風",
+      "type": "proc",
+      "preset": 1
+    }
+  ]
+}

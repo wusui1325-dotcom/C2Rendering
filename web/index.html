@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>C2Rendering — 純 C11 實時 3D 角色渲染引擎</title>
+  <meta name="description" content="基於純 C11、WebAssembly SIMD128 與 WebGL2 的零引擎超高幀率實時 3D 角色渲染展示平台，支援多模型自由切換與 VMD 動作播放。" />
+  <meta name="theme-color" content="#edeae4" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261229v3" />
+</head>
+<body>
+  <div id="viewport" class="viewport">
+    <canvas id="canvas" aria-label="C2Rendering 3D 角色即時渲染視口"></canvas>
+
+    <!-- Loading Overlay -->
+    <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
+      <div class="loading-card">
+        <div class="loading-brand">
+          <span class="brand-mark" aria-hidden="true">C2</span>
+          <div>
+            <h1 class="loading-title">C2Rendering</h1>
+            <p class="loading-sub">Pure C11 · WebAssembly · WebGL2</p>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="loading-meta">
+          <span id="loading-stage">初始化 WebAssembly 渲染核心...</span>
+          <span id="progress-pct" class="mono">0%</span>
+        </div>
+        <p id="loading-bytes" class="loading-bytes mono"></p>
+        <p id="loading-error" class="loading-error" hidden></p>
+      </div>
+    </div>
+
+    <!-- Dropzone Overlay for Local VMD -->
+    <div id="drop-overlay" class="drop-overlay" hidden>
+      <div class="drop-box">
+        <p class="drop-title">放開以載入 VMD 動作檔案</p>
+        <p class="drop-sub">支援標準 MMD 骨骼與表情 .vmd 檔案，純 C11 即時解析播放</p>
+      </div>
+    </div>
+
+    <!-- Top Floating Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-pill">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-name">C2Rendering</span>
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span id="active-model-label" class="model-label">葉瞬光 · 暖霞拾光</span>
+        </div>
+        <div id="telemetry-pill" class="telemetry-pill mono" title="即時幀率與渲染畫質檔位">
+          <span id="fps-val">--</span>
+          <span class="unit">FPS</span>
+          <span class="sep">·</span>
+          <span id="tier-badge">Ultra</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-theme" class="icon-btn" type="button" title="切換明暗棚拍背景" aria-label="切換明暗棚拍背景">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+        <button id="btn-reset-cam" class="icon-btn" type="button" title="重置鏡頭 (R)" aria-label="重置鏡頭">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+        <button id="btn-panel-toggle" class="panel-toggle-btn" type="button" aria-expanded="true" aria-controls="studio-panel">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+          <span>控制台</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Playback Dock -->
+    <div id="playback-dock" class="playback-dock">
+      <button id="btn-play" class="dock-play-btn" type="button" title="播放 / 暫停 (Space)" aria-label="播放或暫停">
+        <svg id="icon-pause" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+        <svg id="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" hidden>
+          <polygon points="6,4 20,12 6,20"></polygon>
+        </svg>
+      </button>
+
+      <div class="dock-info">
+        <span id="dock-motion-name" class="dock-title">自然待機</span>
+        <div id="timeline-wrap" class="timeline-wrap" hidden>
+          <input id="timeline-slider" type="range" min="0" max="30.13" step="0.01" value="0" aria-label="動作時間軸" />
+          <span id="timeline-text" class="mono">00:00 / 00:30</span>
+        </div>
+      </div>
+
+      <div class="dock-actions">
+        <button id="btn-audio" class="dock-chip" type="button" title="音樂開關" hidden>
+          <svg id="icon-vol-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-vol-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="22" y1="9" x2="16" y2="15"></line>
+            <line x1="16" y1="9" x2="22" y2="15"></line>
+          </svg>
+        </button>
+        <button id="btn-speed" class="dock-chip mono" type="button" title="切換播放速率">1.0x</button>
+      </div>
+    </div>
+
+    <!-- Studio Control Drawer / Mobile Bottom Sheet -->
+    <aside id="studio-panel" class="studio-panel" aria-label="模型與渲染控制面板">
+      <div class="panel-handle" id="panel-handle" aria-hidden="true"><span></span></div>
+      <div class="panel-header">
+        <div class="panel-tabs" role="tablist">
+          <button class="tab-btn active" data-tab="scene" role="tab" aria-selected="true" type="button">模型與動作</button>
+          <button class="tab-btn" data-tab="camera" role="tab" aria-selected="false" type="button">視角與表情</button>
+          <button class="tab-btn" data-tab="render" role="tab" aria-selected="false" type="button">畫質與光影</button>
+        </div>
+        <button id="btn-panel-close" class="panel-close-btn" type="button" aria-label="收合面板">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="panel-body">
+        <!-- Tab 1: Models & Motions -->
+        <section id="tab-scene" class="tab-pane active">
+          <div class="section">
+            <div class="section-head">
+              <h2>模型選擇</h2>
+              <span id="model-stats" class="section-meta mono">--</span>
+            </div>
+            <div id="model-list" class="card-list"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>動作演出</h2>
+              <button id="btn-upload-vmd" class="text-btn" type="button">匯入 VMD</button>
+              <input id="input-vmd" type="file" accept=".vmd" hidden />
+            </div>
+            <div id="motion-list" class="card-list"></div>
+            <p class="hint-text">支援將任意標準 MMD .vmd 檔案直接拖曳至畫面播放。</p>
+          </div>
+        </section>
+
+        <!-- Tab 2: Camera & Expression -->
+        <section id="tab-camera" class="tab-pane">
+          <div class="section">
+            <div class="section-head">
+              <h2>鏡頭預設</h2>
+              <span class="section-meta">F1 – F4</span>
+            </div>
+            <div class="seg-grid cols-4" id="cam-presets">
+              <button class="seg-btn active" data-preset="0" type="button">全身</button>
+              <button class="seg-btn" data-preset="1" type="button">半身</button>
+              <button class="seg-btn" data-preset="2" type="button">面部</button>
+              <button class="seg-btn" data-preset="3" type="button">背面</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>面部表情</h2>
+              <button id="btn-blink-now" class="text-btn" type="button">立即眨眼</button>
+            </div>
+            <div class="seg-grid cols-3" id="expr-presets">
+              <button class="seg-btn active" data-expr="0" type="button">跟隨動作</button>
+              <button class="seg-btn" data-expr="1" type="button">明朗微笑</button>
+              <button class="seg-btn" data-expr="4" type="button">柔和淺笑</button>
+              <button class="seg-btn" data-expr="2" type="button">單眼眨眼</button>
+              <button class="seg-btn" data-expr="3" type="button">驚喜神態</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>操作指南</h2>
+            </div>
+            <ul class="gesture-list">
+              <li><span>左鍵 / 單指拖曳</span><span>環繞旋轉鏡頭</span></li>
+              <li><span>滾輪 / 雙指捏合</span><span>無級縮放焦距</span></li>
+              <li><span>右鍵 / 雙指平移</span><span>平移視角中心</span></li>
+              <li><span>雙擊畫面 / R 鍵</span><span>平滑重置視角</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Tab 3: Render Quality & Lighting -->
+        <section id="tab-render" class="tab-pane">
+          <div class="section">
+            <div class="section-head">
+              <h2>渲染畫質檔位</h2>
+              <span class="section-meta">自適應 GPU</span>
+            </div>
+            <div class="seg-grid cols-3" id="tier-grid">
+              <button class="seg-btn active" data-tier="0" type="button">自動偵測</button>
+              <button class="seg-btn" data-tier="1" type="button">極致 Ultra</button>
+              <button class="seg-btn" data-tier="2" type="button">高畫質 High</button>
+              <button class="seg-btn" data-tier="3" type="button">均衡 Medium</button>
+              <button class="seg-btn" data-tier="4" type="button">流暢 Low</button>
+              <button class="seg-btn" data-tier="5" type="button">節能 Eco</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>棚拍主光源</h2>
+            </div>
+            <div class="slider-row">
+              <label for="light-yaw">光線方位</label>
+              <input id="light-yaw" type="range" min="-3.14" max="3.14" step="0.02" value="0.58" />
+            </div>
+            <div class="slider-row">
+              <label for="light-pitch">光線仰角</label>
+              <input id="light-pitch" type="range" min="0.10" max="1.35" step="0.02" value="0.62" />
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>渲染與物理開關</h2>
+            </div>
+            <div class="toggle-grid">
+              <label class="toggle-item"><input type="checkbox" data-opt="0" checked /><span>卡通描邊</span></label>
+              <label class="toggle-item"><input type="checkbox" data-opt="3" checked /><span>髮裙物理</span></label>
+              <label class="toggle-item"><input type="checkbox" data-opt="4" checked /><span>足部 IK</span></label>
+              <label class="toggle-item"><input type="checkbox" data-opt="2" checked /><span>輪廓邊緣光</span></label>
+              <label class="toggle-item"><input type="checkbox" data-opt="1" checked /><span>地面投影</span></label>
+              <label class="toggle-item"><input type="checkbox" data-opt="5" checked /><span>自動眨眼</span></label>
+              <label class="toggle-item"><input type="checkbox" data-opt="6" checked /><span>注視鏡頭</span></label>
+              <label class="toggle-item"><input type="checkbox" data-opt="7" /><span>跟隨頭部</span></label>
+            </div>
+          </div>
+
+          <div class="section hardware-box">
+            <div class="section-head">
+              <h2>硬體管線狀態</h2>
+            </div>
+            <p id="gpu-info" class="gpu-info mono">正在偵測 WebGL2 裝置能力...</p>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Non-intrusive Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="c2render.js?v=20261229v3"></script>
+  <script src="app.js?v=20261229v3"></script>
+</body>
+</html>
